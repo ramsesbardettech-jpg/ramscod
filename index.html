@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rams Cod Engine — moteur conversationnel JavaScript</title>
+<meta name="description" content="RamsCodEngine : couche de comportement conversationnel en JavaScript sans dépendance — détection de langue, analyse d'intention, routage d'agents, garde-fous prix et passage à un humain.">
+<style>
+:root{--navy:#0b1b3a;--blue:#0878f9;--green:#22d943;--ink:#111827;--muted:#5b6474;--line:#e5e9f0;--bg:#f7f9fc}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:linear-gradient(135deg,var(--navy),#12306b);color:#fff;padding:56px 20px 44px}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px}
+h1{font-size:2.1rem;margin:0 0 8px;letter-spacing:-.02em}
+.sub{font-size:1.15rem;color:#c9d7ef;margin:0 0 18px}
+.tags span{display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:3px 12px;margin:4px 6px 0 0;font-size:.85rem}
+main{padding:34px 0 50px}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px 26px;margin:0 auto 22px;max-width:860px}
+h2{margin:0 0 12px;font-size:1.35rem;color:var(--navy)}
+h3{margin:22px 0 8px;font-size:1.05rem;color:var(--navy)}
+p{margin:0 0 12px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:#eef2f9;padding:2px 6px;border-radius:5px}
+pre{background:var(--navy);color:#e8eefb;border-radius:10px;padding:16px 18px;overflow:auto;font-size:.9rem;line-height:1.5}
+pre code{background:none;padding:0;color:inherit}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--navy);font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+ul{margin:0 0 12px;padding-left:20px}
+footer{color:var(--muted);font-size:.9rem;text-align:center;padding:0 20px 40px}
+a{color:var(--blue)}
+.badge{display:inline-block;background:#eaf3ff;color:#0b5dd7;border-radius:999px;padding:2px 10px;font-size:.8rem;margin-right:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Rams Cod Engine</h1>
+    <p class="sub">Couche de comportement conversationnel en JavaScript, sans dépendance.</p>
+    <div class="tags"><span>JavaScript</span><span>0 dépendance</span><span>Navigateur · Cloudflare Worker · Node</span><span>FR · EN · SW · LN</span></div>
+  </div>
+</header>
+<main>
+<section>
+  <h2>Ce que c'est</h2>
+  <p><strong>RamsCodEngine</strong> (<code>rams-cod-engine.js</code>) est un moteur JavaScript autonome qui gouverne le comportement d'un assistant conversationnel : il détecte la langue, analyse l'intention, route la demande vers le bon agent, vérifie la sécurité, encadre les prix et décide du passage à un humain. Il ne dépend d'aucune bibliothèque et fonctionne dans un navigateur, dans un Cloudflare Worker ou dans Node.</p>
+  <p>Le moteur gouverne le comportement, pas les accès : les modèles, le CRM ou WhatsApp restent à connecter par l'application hôte.</p>
+</section>
+<section>
+  <h2>Démarrage rapide</h2>
+  <pre><code>&lt;script src="rams-cod-engine.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const fiche = RamsCodEngine.traiter("Bonjour, je cherche un devis pour un site web", {});
+  console.log(fiche.langue);        // fr
+  console.log(fiche.agent);         // agent choisi par l'orchestrateur
+  console.log(fiche.qualification); // champs manquants pour qualifier le devis
+  console.log(fiche.contact);       // canal recommandé
+&lt;/script&gt;</code></pre>
+  <p>En Node ou dans un Worker :</p>
+  <pre><code>const RamsCodEngine = require('./rams-cod-engine.js');
+const fiche = RamsCodEngine.traiter(message, etat);</code></pre>
+</section>
+<section>
+  <h2>API</h2>
+  <h3><code>RamsCodEngine.traiter(message, etat)</code></h3>
+  <p>Fonction principale. Met à jour l'état de conversation, détecte la langue, analyse le message et retourne une fiche :</p>
+  <table>
+    <tr><th>Champ</th><th>Rôle</th></tr>
+    <tr><td><code>langue</code></td><td>Langue détectée : <code>fr</code>, <code>en</code>, <code>sw</code> ou <code>ln</code>.</td></tr>
+    <tr><td><code>analyse</code></td><td>Intention, domaine et signaux extraits du message.</td></tr>
+    <tr><td><code>agent</code></td><td>Agent désigné par l'orchestrateur.</td></tr>
+    <tr><td><code>securite</code></td><td>Résultat du contrôle de sécurité du message.</td></tr>
+    <tr><td><code>reponse</code></td><td>Réponse directe pour les intentions identité et services.</td></tr>
+    <tr><td><code>plan</code></td><td>Plan de diagnostic par étapes pour un domaine donné.</td></tr>
+    <tr><td><code>qualification</code></td><td>Champs encore manquants pour qualifier une demande de devis.</td></tr>
+    <tr><td><code>voie</code>, <code>consigneVoie</code>, <code>contact</code></td><td>Parcours classé (accueil, qualification, transfert) avec la consigne et le canal de contact associés.</td></tr>
+    <tr><td><code>handoff</code>, <code>resumeInterne</code></td><td>Décision de passage à un humain et résumé interne de la conversation.</td></tr>
+    <tr><td><code>verrou</code></td><td>Rappel de la langue verrouillée pour la réponse.</td></tr>
+  </table>
+  <h3>Modules exposés</h3>
+  <table>
+    <tr><th>Module</th><th>Fonctions</th></tr>
+    <tr><td><code>identite</code></td><td><code>presentation(lang)</code>, <code>createur(lang)</code>, <code>verifier(texte)</code> — identité de l'assistant et propos interdits.</td></tr>
+    <tr><td><code>langue</code></td><td><code>detecter(texte)</code>, <code>verrou(l)</code>, <code>controler(reponse, l)</code>.</td></tr>
+    <tr><td><code>conversation</code></td><td><code>accueil(lang)</code>, <code>memoire(etat, message)</code>.</td></tr>
+    <tr><td><code>raisonnement</code></td><td><code>analyser(texte, etat)</code> — intention, domaine, signaux.</td></tr>
+    <tr><td><code>diagnostic</code></td><td><code>etapes(domaine)</code>, <code>plan(domaine, etat)</code>.</td></tr>
+    <tr><td><code>commercial</code></td><td><code>champsManquants(etat)</code>, <code>qualifier(etat)</code>, <code>devis(etat, ref)</code>.</td></tr>
+    <tr><td><code>administratif</code></td><td><code>reference(d, cid)</code>, <code>compteRendu(etat, ref)</code>.</td></tr>
+    <tr><td><code>orchestrateur</code></td><td><code>router(analyse)</code> — choix de l'agent.</td></tr>
+    <tr><td><code>connaissance</code></td><td><code>piliers()</code>, <code>chercher(mot)</code>, <code>logiciels(famille)</code>.</td></tr>
+    <tr><td><code>securite</code></td><td><code>verifier(texte)</code>.</td></tr>
+    <tr><td><code>qualite</code></td><td><code>controler(reponse, options)</code> — garde-fou anti-prix.</td></tr>
+    <tr><td><code>handoff</code></td><td><code>decider(etat, analyse)</code>, <code>resume(etat, analyse)</code>, <code>incertitude(etat)</code>.</td></tr>
+    <tr><td><code>parcours</code></td><td><code>accueil(lang)</code>, <code>classer(message, etat)</code>, <code>consigne(voie)</code>, <code>contact(voie)</code>, <code>echec(etat)</code>.</td></tr>
+    <tr><td><code>CATALOGUE</code></td><td>Piliers de services, prestations, logiciels par famille (BTP, hydraulique…), coordonnées.</td></tr>
+  </table>
+</section>
+<section>
+  <h2>Principes</h2>
+  <ul>
+    <li><strong>Zéro dépendance</strong> : un seul fichier, aucune étape de build.</li>
+    <li><strong>Multilingue</strong> : français, anglais, swahili, lingala.</li>
+    <li><strong>Garde-fou prix</strong> : le module <code>qualite</code> repère les montants et bloque toute réponse chiffrée non autorisée.</li>
+    <li><strong>Passage à l'humain</strong> : le module <code>handoff</code> décide quand transférer et prépare un résumé interne.</li>
+  </ul>
+</section>
+<section>
+  <h2>Code source</h2>
+  <p>Le fichier <a href="rams-cod-engine.js">rams-cod-engine.js</a> est publié dans ce dépôt avec cette documentation. Dépôt : <a href="https://github.com/ramsesbardettech-jpg/ramscod">github.com/ramsesbardettech-jpg/ramscod</a>.</p>
+  <p><span class="badge">JavaScript</span><span class="badge">MIT-style usage</span> Rams Cod Innovation — Bunia, Ituri, RDC.</p>
+</section>
+</main>
+<footer>Rams Cod Engine · rams-cod-engine.js · documentation publiée sur ramscod.js.org</footer>
+</body>
+</html>
